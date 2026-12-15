@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/gruz0/dubai-hidden-costs-calculator/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* add a favicon that shows what the app does ([#5](https://github.com/gruz0/dubai-hidden-costs-calculator/issues/5)) ([4c9d8a6](https://github.com/gruz0/dubai-hidden-costs-calculator/commit/4c9d8a63ccfa789a9f7aa218684531d2f9ff6382))
+
 ## [1.1.0](https://github.com/gruz0/dubai-hidden-costs-calculator/compare/v1.0.0...v1.1.0) (2026-12-15)
 
 
