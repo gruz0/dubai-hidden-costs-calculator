@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Calculate your Dubai housing fee (5% of annual rent, charged monthly on your DEWA bill) plus every deposit, agency fee and upfront move-in cost. Enter your annual rent to see the real total." />
+    <meta name="author" content="Alexander Kadyrov" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Alex Kadyrov" />
+    <meta property="og:title" content="Dubai Housing Fee & Hidden Costs Calculator (2026)" />
+    <meta property="og:description" content="Enter your annual rent to see the monthly housing fee and what you need before you get the keys. Runs entirely in your browser." />
+    <meta property="og:url" content="https://gruz0.github.io/dubai-hidden-costs-calculator/" />
+    <meta property="og:image" content="https://gruz0.github.io/dubai-hidden-costs-calculator/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Dubai Hidden Costs Calculator showing the total needed before getting the keys" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@alexkadyrovcom" />
+    <meta name="twitter:image" content="https://gruz0.github.io/dubai-hidden-costs-calculator/og-image.png" />
+    <meta name="twitter:image:alt" content="Dubai Hidden Costs Calculator showing the total needed before getting the keys" />
+    <link rel="canonical" href="https://gruz0.github.io/dubai-hidden-costs-calculator/" />
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
+    <script>
+      // Apply the saved theme before first paint; keep the key in sync with src/theme.ts
+      try {
+        const theme = localStorage.getItem('dubai-hidden-costs-calculator:theme')
+        const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+      } catch {}
+    </script>
+    <title>Dubai Housing Fee & Hidden Costs Calculator (2026)</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
