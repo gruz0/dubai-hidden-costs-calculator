@@ -28,7 +28,13 @@ export function useTheme() {
   useEffect(() => {
     function apply() {
       const resolved = resolveTheme(theme)
+      // Without this, every color transition fires at once and the switch smears
+      const freeze = document.createElement('style')
+      freeze.textContent = '*, *::before, *::after { transition: none !important; }'
+      document.head.appendChild(freeze)
       document.documentElement.classList.toggle('dark', resolved === 'dark')
+      window.getComputedStyle(document.body).getPropertyValue('color') // apply the new colors now
+      requestAnimationFrame(() => freeze.remove())
       setResolvedTheme(resolved)
     }
 
