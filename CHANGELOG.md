@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/gruz0/dubai-hidden-costs-calculator/compare/v1.2.0...v1.2.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* add the Google Search Console verification file ([#8](https://github.com/gruz0/dubai-hidden-costs-calculator/issues/8)) ([a178422](https://github.com/gruz0/dubai-hidden-costs-calculator/commit/a1784222d19bd0639e7f108f51055903b2a165a6))
+
 ## [1.2.0](https://github.com/gruz0/dubai-hidden-costs-calculator/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 
