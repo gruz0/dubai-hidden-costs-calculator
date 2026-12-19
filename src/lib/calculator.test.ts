@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculate, fmt, type HiddenCostsInput } from './calculator'
+import { calculate, fmt, type HiddenCostsInput, parseRent } from './calculator'
 
 const base: HiddenCostsInput = {
   annualRent: 80000,
@@ -56,6 +56,24 @@ describe('calculate', () => {
     expect(result.firstCheque).toBe(0)
     expect(result.housingFee).toBe(0)
     expect(result.totalUpfront).toBe(2120)
+  })
+})
+
+describe('parseRent', () => {
+  it('reads plain, grouped and padded numbers', () => {
+    expect(parseRent('80000')).toBe(80000)
+    expect(parseRent('80,000')).toBe(80000)
+    expect(parseRent(' 80 000 ')).toBe(80000)
+  })
+
+  it('treats an empty field as no rent', () => {
+    expect(parseRent('')).toBe(0)
+  })
+
+  it('rejects anything that is not a number', () => {
+    expect(parseRent('-5')).toBeNull()
+    expect(parseRent('80k')).toBeNull()
+    expect(parseRent('AED 80,000')).toBeNull()
   })
 })
 

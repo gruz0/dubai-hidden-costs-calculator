@@ -1,6 +1,14 @@
 import { AlertTriangle, Calculator } from 'lucide-react'
 import { useState } from 'react'
-import { BROKER_PERCENTAGE_OPTIONS, CHEQUE_OPTIONS, calculate, fmt, type HiddenCostsInput } from '../lib/calculator'
+import {
+  BROKER_PERCENTAGE_OPTIONS,
+  CHEQUE_OPTIONS,
+  COOLING_DEPOSIT,
+  calculate,
+  fmt,
+  type HiddenCostsInput,
+  parseRent,
+} from '../lib/calculator'
 import { BUDGET_PLANNER_URL, GUIDE_URL } from '../lib/site'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
@@ -8,7 +16,6 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
-import { Separator } from './ui/separator'
 import { Switch } from './ui/switch'
 
 const DEFAULT_INPUT: HiddenCostsInput = {
@@ -21,68 +28,83 @@ const DEFAULT_INPUT: HiddenCostsInput = {
   isFurnished: false,
 }
 
+const RENT_ERROR = 'Enter the rent as a number, such as 80,000.'
+const EMPTY_HINT = 'Enter your annual rent to see your total.'
+
 function LineItem({
   label,
   value,
   hidden,
-  dimmed,
-  bold,
+  total,
+  className = '',
 }: {
   label: string
   value: string
   hidden?: boolean
-  dimmed?: boolean
-  bold?: boolean
+  total?: boolean
+  className?: string
 }) {
   return (
-    <div className={`flex items-start justify-between gap-3 py-1.5 ${dimmed ? 'opacity-40' : ''}`}>
-      <div className="min-w-0">
-        <p className={`text-sm leading-snug ${bold ? 'font-semibold' : 'text-muted-foreground'}`}>{label}</p>
+    <div
+      className={`flex items-start justify-between gap-3 py-1.5 ${total ? 'mt-2 border-t pt-3 font-semibold' : ''} ${className}`}
+    >
+      <dt className="min-w-0">
+        <span className={`block text-sm leading-snug ${total ? '' : 'text-muted-foreground'}`}>{label}</span>
         {hidden && (
           <Badge
             variant="outline"
-            className="mt-0.5 border-amber-400 px-1.5 py-0 text-[10px] font-medium text-amber-700 dark:border-amber-500 dark:text-amber-400"
+            className="mt-0.5 border-amber-400 px-1.5 py-0 font-medium text-amber-700 dark:border-amber-500 dark:text-amber-400"
           >
             hidden cost
           </Badge>
         )}
-      </div>
-      <span className={`shrink-0 text-sm tabular-nums ${bold ? 'font-semibold' : ''}`}>{value}</span>
+      </dt>
+      <dd className="shrink-0 text-sm tabular-nums">{value}</dd>
     </div>
   )
 }
 
 function SegmentedControl({
+  legend,
+  name,
   options,
   value,
   onChange,
 }: {
+  legend: string
+  name: string
   options: { label: string; value: string }[]
   value: string
   onChange: (v: string) => void
 }) {
   return (
-    <div className="bg-muted flex rounded-lg p-1">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          onClick={() => onChange(opt.value)}
-          className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-all ${
-            value === opt.value
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
+    <fieldset>
+      <legend className="mb-2 text-sm leading-none font-medium">{legend}</legend>
+      <div className="bg-muted flex rounded-lg p-1">
+        {options.map((opt) => (
+          <label
+            key={opt.value}
+            className="has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-ring relative flex-1 cursor-pointer rounded-sm px-3 py-1.5 text-center text-sm font-medium has-focus-visible:ring-[3px] forced-colors:has-checked:bg-[Highlight] forced-colors:has-checked:text-[HighlightText] forced-colors:has-focus-visible:outline-2"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={opt.value}
+              checked={value === opt.value}
+              onChange={() => onChange(opt.value)}
+              className="sr-only"
+            />
+            {opt.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
 export function HiddenCostsCalculator() {
   const [input, setInput] = useState<HiddenCostsInput>(DEFAULT_INPUT)
+  const [rentText, setRentText] = useState(String(DEFAULT_INPUT.annualRent))
   const result = calculate(input)
 
   function patch(updates: Partial<HiddenCostsInput>) {
@@ -90,49 +112,65 @@ export function HiddenCostsCalculator() {
   }
 
   const hasRent = input.annualRent > 0
+  const rentError = parseRent(rentText) === null
+  const coolingEstimate = fmt(COOLING_DEPOSIT[input.propertyType])
+
+  let announcement = EMPTY_HINT
+  if (rentError) announcement = RENT_ERROR
+  else if (hasRent) {
+    announcement = `You need AED ${fmt(result.totalUpfront)} before getting your keys. Real monthly cost AED ${fmt(result.actualMonthly)}.`
+  }
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {/* ── Inputs ── */}
         <Card>
-          <CardHeader className="pb-4">
+          <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Calculator className="text-muted-foreground h-4 w-4" />
-              Your apartment details
+              Your property details
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             {/* Property type */}
-            <div className="space-y-2">
-              <Label>Property type</Label>
-              <SegmentedControl
-                options={[
-                  { label: 'Apartment', value: 'apartment' },
-                  { label: 'Villa', value: 'villa' },
-                ]}
-                value={input.propertyType}
-                onChange={(v) => patch({ propertyType: v as HiddenCostsInput['propertyType'] })}
-              />
-            </div>
+            <SegmentedControl
+              legend="Property type"
+              name="property-type"
+              options={[
+                { label: 'Apartment', value: 'apartment' },
+                { label: 'Villa', value: 'villa' },
+              ]}
+              value={input.propertyType}
+              onChange={(v) => patch({ propertyType: v as HiddenCostsInput['propertyType'] })}
+            />
 
             {/* Annual rent + cheques */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="annual-rent">Annual rent (AED)</Label>
-                <div className="relative">
-                  <Input
-                    id="annual-rent"
-                    type="number"
-                    min={0}
-                    step={1000}
-                    placeholder="80,000"
-                    value={input.annualRent || ''}
-                    onChange={(e) => patch({ annualRent: Number(e.target.value) })}
-                    className="pr-14"
-                  />
-                  <span className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-sm">AED</span>
-                </div>
+                <Input
+                  id="annual-rent"
+                  name="annual-rent"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="80,000"
+                  value={rentText}
+                  onChange={(e) => {
+                    setRentText(e.target.value)
+                    patch({ annualRent: parseRent(e.target.value) ?? 0 })
+                  }}
+                  aria-invalid={rentError}
+                  aria-describedby={rentError ? 'annual-rent-error' : undefined}
+                />
+                {rentError && (
+                  <p id="annual-rent-error" className="text-destructive text-xs">
+                    {RENT_ERROR}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -142,12 +180,15 @@ export function HiddenCostsCalculator() {
                   onValueChange={(v) => patch({ numberOfCheques: Number(v) })}
                 >
                   <SelectTrigger id="cheques">
-                    <SelectValue />
+                    <SelectValue>
+                      {input.numberOfCheques} {input.numberOfCheques === 1 ? 'cheque' : 'cheques'}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {CHEQUE_OPTIONS.map((n) => (
                       <SelectItem key={n} value={String(n)}>
-                        {n} {n === 1 ? 'cheque' : 'cheques'} — AED {fmt(Math.round(input.annualRent / n))} each
+                        {n} {n === 1 ? 'cheque' : 'cheques'}
+                        {hasRent && ` — AED ${fmt(Math.round(input.annualRent / n))}${n === 1 ? '' : ' each'}`}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -156,10 +197,12 @@ export function HiddenCostsCalculator() {
             </div>
 
             {/* District cooling */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <div>
                 <Label htmlFor="cooling">District cooling</Label>
-                <p className="text-muted-foreground text-xs">Empower: AED 1,000–3,000 depending on unit size</p>
+                <p className="text-muted-foreground text-xs">
+                  Adds an estimated AED {coolingEstimate} deposit. Empower charges AED 1,000–3,000 by unit size.
+                </p>
               </div>
               <Switch
                 id="cooling"
@@ -169,9 +212,9 @@ export function HiddenCostsCalculator() {
             </div>
 
             {/* Furnished */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <Label htmlFor="furnished">Furnished apartment</Label>
+                <Label htmlFor="furnished">Furnished property</Label>
                 <p className="text-muted-foreground text-xs">Security deposit increases from 5% to 10%</p>
               </div>
               <Switch id="furnished" checked={input.isFurnished} onCheckedChange={(v) => patch({ isFurnished: v })} />
@@ -179,7 +222,7 @@ export function HiddenCostsCalculator() {
 
             {/* Broker */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label htmlFor="broker">Broker commission</Label>
                   <p className="text-muted-foreground text-xs">Typically 5% of annual rent</p>
@@ -197,7 +240,7 @@ export function HiddenCostsCalculator() {
                   <SelectContent>
                     {BROKER_PERCENTAGE_OPTIONS.map((pct) => (
                       <SelectItem key={pct} value={String(pct)}>
-                        {pct}% — AED {fmt(Math.round(input.annualRent * (pct / 100)))}
+                        {pct}%{hasRent && ` — AED ${fmt(Math.round(input.annualRent * (pct / 100)))}`}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -210,11 +253,14 @@ export function HiddenCostsCalculator() {
         {/* ── Results ── */}
         <div className="space-y-4">
           {/* Hero number */}
-          <Card className={!hasRent ? 'opacity-50' : ''}>
-            <CardContent className="pt-6">
+          <Card>
+            <CardContent>
               <div className="space-y-1 text-center">
                 <p className="text-muted-foreground text-sm">You need before getting your keys</p>
-                <p className="text-4xl font-bold tracking-tight">{hasRent ? `AED ${fmt(result.totalUpfront)}` : '—'}</p>
+                <p className="text-4xl font-bold tracking-tight wrap-anywhere tabular-nums">
+                  {hasRent ? `AED ${fmt(result.totalUpfront)}` : '—'}
+                </p>
+                {!hasRent && <p className="text-muted-foreground text-sm">{EMPTY_HINT}</p>}
                 {hasRent && result.hiddenExtras > 0 && (
                   <p className="text-muted-foreground text-sm">
                     of which{' '}
@@ -229,73 +275,84 @@ export function HiddenCostsCalculator() {
           </Card>
 
           {/* Breakdown */}
-          <Card className={!hasRent ? 'opacity-50' : ''}>
-            <CardHeader className="pb-2">
+          <Card>
+            <CardHeader>
               <CardTitle className="text-sm font-medium">Move-in cost breakdown</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-0">
-              <LineItem
-                label={`First cheque (1 of ${input.numberOfCheques})`}
-                value={hasRent ? `AED ${fmt(result.firstCheque)}` : '—'}
-              />
-              <Separator className="my-1" />
-              <LineItem
-                label={`Security deposit (${result.securityDepositRate * 100}%)`}
-                value={hasRent ? `AED ${fmt(result.securityDeposit)}` : '—'}
-                hidden
-              />
-              <LineItem
-                label={`DEWA deposit (${input.propertyType})`}
-                value={hasRent ? `AED ${fmt(result.dewaDeposit)}` : '—'}
-                hidden
-              />
-              {input.hasDistrictCooling && (
+            <CardContent>
+              <dl>
                 <LineItem
-                  label="District cooling deposit (est.)"
-                  value={hasRent ? `AED ${fmt(result.coolingDeposit)}` : '—'}
+                  label={`First cheque (1 of ${input.numberOfCheques})`}
+                  value={hasRent ? `AED ${fmt(result.firstCheque)}` : '—'}
+                  className="mb-1 border-b pb-2.5"
+                />
+                <LineItem
+                  label={`Security deposit (${result.securityDepositRate * 100}%)`}
+                  value={hasRent ? `AED ${fmt(result.securityDeposit)}` : '—'}
                   hidden
                 />
-              )}
-              <LineItem label="Ejari registration (online)" value={hasRent ? `AED ${fmt(result.ejari)}` : '—'} hidden />
-              {input.hasBroker && (
                 <LineItem
-                  label={`Broker commission (${input.brokerPercentage}%)`}
-                  value={hasRent ? `AED ${fmt(result.brokerFee)}` : '—'}
+                  label={`DEWA deposit (${input.propertyType})`}
+                  value={hasRent ? `AED ${fmt(result.dewaDeposit)}` : '—'}
                   hidden
                 />
-              )}
-              <Separator className="my-2" />
-              <LineItem label="Total upfront" value={hasRent ? `AED ${fmt(result.totalUpfront)}` : '—'} bold />
+                {input.hasDistrictCooling && (
+                  <LineItem
+                    label="District cooling deposit (est.)"
+                    value={hasRent ? `AED ${fmt(result.coolingDeposit)}` : '—'}
+                    hidden
+                  />
+                )}
+                <LineItem
+                  label="Ejari registration (online)"
+                  value={hasRent ? `AED ${fmt(result.ejari)}` : '—'}
+                  hidden
+                />
+                {input.hasBroker && (
+                  <LineItem
+                    label={`Broker commission (${input.brokerPercentage}%)`}
+                    value={hasRent ? `AED ${fmt(result.brokerFee)}` : '—'}
+                    hidden
+                  />
+                )}
+                <LineItem label="Total upfront" value={hasRent ? `AED ${fmt(result.totalUpfront)}` : '—'} total />
+              </dl>
             </CardContent>
           </Card>
 
           {/* Monthly hidden cost */}
-          <Card className={!hasRent ? 'opacity-50' : ''}>
-            <CardHeader className="pb-2">
+          <Card>
+            <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 <AlertTriangle className="h-4 w-4 text-amber-500" />
                 Monthly cost reality
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-0">
-              <LineItem label="Advertised rent" value={hasRent ? `AED ${fmt(result.advertisedMonthly)}/mo` : '—'} />
-              <LineItem
-                label="Housing fee (5% of rent, via DEWA bill)"
-                value={hasRent ? `AED ${fmt(result.housingFee)}/mo` : '—'}
-                hidden
-              />
-              <Separator className="my-2" />
-              <LineItem label="Real monthly cost" value={hasRent ? `AED ${fmt(result.actualMonthly)}/mo` : '—'} bold />
+            <CardContent>
+              <dl>
+                <LineItem label="Advertised rent" value={hasRent ? `AED ${fmt(result.advertisedMonthly)}/mo` : '—'} />
+                <LineItem
+                  label="Housing fee (5% of rent, via DEWA bill)"
+                  value={hasRent ? `AED ${fmt(result.housingFee)}/mo` : '—'}
+                  hidden
+                />
+                <LineItem
+                  label="Real monthly cost"
+                  value={hasRent ? `AED ${fmt(result.actualMonthly)}/mo` : '—'}
+                  total
+                />
+              </dl>
             </CardContent>
           </Card>
         </div>
       </div>
 
       {/* Assumptions note */}
-      <p className="text-muted-foreground text-center text-xs">
+      <p className="text-muted-foreground mx-auto max-w-prose text-center text-xs text-pretty">
         Based on 2026 Dubai rates. DEWA deposit: AED 2,000 (apartment) / AED 4,000 (villa). District cooling deposit
-        (Empower): AED 1,000–1,500 (apartment) / AED 3,000 (villa) — Emicool varies by building. Ejari via Dubai REST
-        app: AED 120. Housing fee: 5% annual rent ÷ 12, added to DEWA bill monthly.
+        (estimate based on Empower): AED {fmt(COOLING_DEPOSIT.apartment)} (apartment) / AED {fmt(COOLING_DEPOSIT.villa)}{' '}
+        (villa) — Emicool varies by building. Ejari via Dubai REST app: AED 120. Housing fee: 5% annual rent ÷ 12, added
+        to DEWA bill monthly.
       </p>
 
       {/* Where to go next */}
@@ -316,7 +373,7 @@ export function HiddenCostsCalculator() {
             The full guide to cheques, deposits, and hidden fees in Dubai rentals.
           </p>
           <Button asChild variant="outline" className="mt-auto w-full sm:w-fit">
-            <a href={GUIDE_URL}>Read the Guide</a>
+            <a href={GUIDE_URL}>Read the guide</a>
           </Button>
         </div>
       </div>

@@ -27,8 +27,10 @@ interface HiddenCostsResult {
 const DEWA_DEPOSIT_APARTMENT = 2000
 const DEWA_DEPOSIT_VILLA = 4000
 // Empower (largest provider) deposit: studio AED 1,000 / 1BR AED 1,500 / 2BR AED 2,000 / 3BR+ AED 3,000
-const COOLING_DEPOSIT_APARTMENT = 1500 // mid-range estimate for apartments
-const COOLING_DEPOSIT_VILLA = 3000
+export const COOLING_DEPOSIT = {
+  apartment: 1500, // mid-range estimate
+  villa: 3000,
+} as const
 const EJARI_ONLINE = 120
 const HOUSING_FEE_RATE = 0.05
 
@@ -45,11 +47,7 @@ export function calculate(input: HiddenCostsInput): HiddenCostsResult {
   const brokerFee = hasBroker ? Math.round(annualRent * (brokerPercentage / 100)) : 0
   const ejari = EJARI_ONLINE
   const dewaDeposit = propertyType === 'villa' ? DEWA_DEPOSIT_VILLA : DEWA_DEPOSIT_APARTMENT
-  const coolingDeposit = hasDistrictCooling
-    ? propertyType === 'villa'
-      ? COOLING_DEPOSIT_VILLA
-      : COOLING_DEPOSIT_APARTMENT
-    : 0
+  const coolingDeposit = hasDistrictCooling ? COOLING_DEPOSIT[propertyType] : 0
 
   const totalUpfront = firstCheque + securityDeposit + brokerFee + ejari + dewaDeposit + coolingDeposit
   const hiddenExtras = totalUpfront - firstCheque
@@ -72,6 +70,13 @@ export function calculate(input: HiddenCostsInput): HiddenCostsResult {
     advertisedMonthly,
     actualMonthly,
   }
+}
+
+/** Reads a typed or pasted rent such as "80,000". Empty is 0; anything that is not a number is null. */
+export function parseRent(text: string): number | null {
+  const digits = text.replace(/[\s,]/g, '')
+  if (digits === '') return 0
+  return /^\d+(\.\d*)?$/.test(digits) ? Number(digits) : null
 }
 
 export function fmt(n: number): string {
