@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2](https://github.com/gruz0/dubai-hidden-costs-calculator/compare/v1.2.1...v1.2.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* make the calculator readable and usable on narrow screens and by keyboard ([#10](https://github.com/gruz0/dubai-hidden-costs-calculator/issues/10)) ([cb7a5b9](https://github.com/gruz0/dubai-hidden-costs-calculator/commit/cb7a5b952693821321fb04f84b0d5d48859bb583))
+
 ## [1.2.1](https://github.com/gruz0/dubai-hidden-costs-calculator/compare/v1.2.0...v1.2.1) (2026-12-19)
 
 
