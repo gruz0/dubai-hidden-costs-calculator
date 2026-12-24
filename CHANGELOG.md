@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/gruz0/dubai-hidden-costs-calculator/compare/v1.2.2...v1.2.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* update Ejari, broker VAT and DEWA connection to current Dubai fees ([#13](https://github.com/gruz0/dubai-hidden-costs-calculator/issues/13)) ([f1675c8](https://github.com/gruz0/dubai-hidden-costs-calculator/commit/f1675c837d4130babbc63aca0ae4bf389d7dbbab))
+
 ## [1.2.2](https://github.com/gruz0/dubai-hidden-costs-calculator/compare/v1.2.1...v1.2.2) (2026-12-19)
 
 
