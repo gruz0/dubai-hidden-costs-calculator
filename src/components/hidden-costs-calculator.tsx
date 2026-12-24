@@ -2,9 +2,11 @@ import { AlertTriangle, Calculator } from 'lucide-react'
 import { useState } from 'react'
 import {
   BROKER_PERCENTAGE_OPTIONS,
+  brokerFeeWithVat,
   CHEQUE_OPTIONS,
   COOLING_DEPOSIT,
   calculate,
+  DEWA_CONNECTION,
   fmt,
   type HiddenCostsInput,
   parseRent,
@@ -225,7 +227,7 @@ export function HiddenCostsCalculator() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label htmlFor="broker">Broker commission</Label>
-                  <p className="text-muted-foreground text-xs">Typically 5% of annual rent</p>
+                  <p className="text-muted-foreground text-xs">Typically 5% of annual rent, plus 5% VAT</p>
                 </div>
                 <Switch id="broker" checked={input.hasBroker} onCheckedChange={(v) => patch({ hasBroker: v })} />
               </div>
@@ -240,7 +242,7 @@ export function HiddenCostsCalculator() {
                   <SelectContent>
                     {BROKER_PERCENTAGE_OPTIONS.map((pct) => (
                       <SelectItem key={pct} value={String(pct)}>
-                        {pct}%{hasRent && ` — AED ${fmt(Math.round(input.annualRent * (pct / 100)))}`}
+                        {pct}%{hasRent && ` — AED ${fmt(brokerFeeWithVat(input.annualRent, pct))} with VAT`}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -296,6 +298,11 @@ export function HiddenCostsCalculator() {
                   value={hasRent ? `AED ${fmt(result.dewaDeposit)}` : '—'}
                   hidden
                 />
+                <LineItem
+                  label="DEWA connection (approx.)"
+                  value={hasRent ? `AED ${fmt(result.dewaConnection)}` : '—'}
+                  hidden
+                />
                 {input.hasDistrictCooling && (
                   <LineItem
                     label="District cooling deposit (est.)"
@@ -310,7 +317,7 @@ export function HiddenCostsCalculator() {
                 />
                 {input.hasBroker && (
                   <LineItem
-                    label={`Broker commission (${input.brokerPercentage}%)`}
+                    label={`Broker commission (${input.brokerPercentage}% + VAT)`}
                     value={hasRent ? `AED ${fmt(result.brokerFee)}` : '—'}
                     hidden
                   />
@@ -349,10 +356,12 @@ export function HiddenCostsCalculator() {
 
       {/* Assumptions note */}
       <p className="text-muted-foreground mx-auto max-w-prose text-center text-xs text-pretty">
-        Based on 2026 Dubai rates. DEWA deposit: AED 2,000 (apartment) / AED 4,000 (villa). District cooling deposit
-        (estimate based on Empower): AED {fmt(COOLING_DEPOSIT.apartment)} (apartment) / AED {fmt(COOLING_DEPOSIT.villa)}{' '}
-        (villa) — Emicool varies by building. Ejari via Dubai REST app: AED 120. Housing fee: 5% annual rent ÷ 12, added
-        to DEWA bill monthly.
+        Based on 2026 Dubai rates, checked in December 2026. DEWA deposit: AED 2,000 (apartment) / AED 4,000 (villa).
+        DEWA connection: about AED {DEWA_CONNECTION.apartment} (apartment) / AED {DEWA_CONNECTION.villa} (villa).
+        District cooling deposit (estimate based on Empower): AED {fmt(COOLING_DEPOSIT.apartment)} (apartment) / AED{' '}
+        {fmt(COOLING_DEPOSIT.villa)} (villa) — Emicool varies by building. Ejari via Dubai REST app: AED 177.75,
+        rounded. Broker commission includes 5% VAT; some brokers have a minimum fee, often AED 5,000. Housing fee: 5%
+        annual rent ÷ 12, added to DEWA bill monthly.
       </p>
 
       {/* Where to go next */}

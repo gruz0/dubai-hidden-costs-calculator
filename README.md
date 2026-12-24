@@ -8,7 +8,7 @@ A free, browser-only calculator for the Dubai housing fee and the up-front costs
 
 ## Why it exists
 
-A listing says AED 80,000 a year. On the day you collect the keys you also owe a security deposit, broker commission, the DEWA deposit, Ejari registration and possibly a district cooling deposit. After that, the 5% housing fee is added to your DEWA bill every month. None of it is a secret, but nobody shows it as one number.
+A listing says AED 80,000 a year. On the day you collect the keys you also owe a security deposit, broker commission, the DEWA deposit and connection fee, Ejari registration and possibly a district cooling deposit. After that, the 5% housing fee is added to your DEWA bill every month. None of it is a secret, but nobody shows it as one number.
 
 It answers two questions:
 
@@ -19,8 +19,8 @@ It answers two questions:
 
 - First rent cheque for 1, 2, 3, 4, 6 or 12 cheques
 - Security deposit: 5% of annual rent, or 10% for a furnished property
-- Broker commission of 2–5% of annual rent, or none
-- DEWA deposit for an apartment or a villa
+- Broker commission of 2–5% of annual rent plus 5% VAT, or none
+- DEWA deposit and connection fee for an apartment or a villa
 - Optional district cooling deposit
 - Ejari registration
 - The 5% housing fee, charged monthly on the DEWA bill, and the real monthly cost
