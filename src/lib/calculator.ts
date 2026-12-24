@@ -15,6 +15,7 @@ interface HiddenCostsResult {
   brokerFee: number
   ejari: number
   dewaDeposit: number
+  dewaConnection: number
   coolingDeposit: number
   totalUpfront: number
   hiddenExtras: number
@@ -23,19 +24,29 @@ interface HiddenCostsResult {
   actualMonthly: number
 }
 
-// 2026 Dubai rates
+// 2026 Dubai rates, checked in December 2026
+const VAT_RATE = 0.05
 const DEWA_DEPOSIT_APARTMENT = 2000
 const DEWA_DEPOSIT_VILLA = 4000
+// Activation (AED 125 for a small meter, 300 for a large one) + 10 registration + 10 knowledge + 10 innovation
+export const DEWA_CONNECTION = { apartment: 155, villa: 330 } as const
 // Empower (largest provider) deposit: studio AED 1,000 / 1BR AED 1,500 / 2BR AED 2,000 / 3BR+ AED 3,000
 export const COOLING_DEPOSIT = {
   apartment: 1500, // mid-range estimate
   villa: 3000,
 } as const
-const EJARI_ONLINE = 120
+// AED 177.75, rounded: 100 registration + 10 knowledge + 10 innovation + 55 service partner fee + 2.75 VAT
+// https://dubailand.gov.ae/en/eservices/register-renew-tenancy-contract/
+const EJARI_ONLINE = 178
 const HOUSING_FEE_RATE = 0.05
 
 export const CHEQUE_OPTIONS = [1, 2, 3, 4, 6, 12] as const
 export const BROKER_PERCENTAGE_OPTIONS = [2, 3, 4, 5] as const
+
+/** Commission is a percentage of the annual rent, and VAT is charged on the commission. */
+export function brokerFeeWithVat(annualRent: number, percentage: number): number {
+  return Math.round(annualRent * (percentage / 100) * (1 + VAT_RATE))
+}
 
 export function calculate(input: HiddenCostsInput): HiddenCostsResult {
   const { annualRent, numberOfCheques, propertyType, hasDistrictCooling, hasBroker, brokerPercentage, isFurnished } =
@@ -44,12 +55,13 @@ export function calculate(input: HiddenCostsInput): HiddenCostsResult {
   const firstCheque = Math.round(annualRent / numberOfCheques)
   const securityDepositRate = isFurnished ? 0.1 : 0.05
   const securityDeposit = Math.round(annualRent * securityDepositRate)
-  const brokerFee = hasBroker ? Math.round(annualRent * (brokerPercentage / 100)) : 0
+  const brokerFee = hasBroker ? brokerFeeWithVat(annualRent, brokerPercentage) : 0
   const ejari = EJARI_ONLINE
   const dewaDeposit = propertyType === 'villa' ? DEWA_DEPOSIT_VILLA : DEWA_DEPOSIT_APARTMENT
+  const dewaConnection = DEWA_CONNECTION[propertyType]
   const coolingDeposit = hasDistrictCooling ? COOLING_DEPOSIT[propertyType] : 0
 
-  const totalUpfront = firstCheque + securityDeposit + brokerFee + ejari + dewaDeposit + coolingDeposit
+  const totalUpfront = firstCheque + securityDeposit + brokerFee + ejari + dewaDeposit + dewaConnection + coolingDeposit
   const hiddenExtras = totalUpfront - firstCheque
 
   const housingFee = Math.round((annualRent * HOUSING_FEE_RATE) / 12)
@@ -63,6 +75,7 @@ export function calculate(input: HiddenCostsInput): HiddenCostsResult {
     brokerFee,
     ejari,
     dewaDeposit,
+    dewaConnection,
     coolingDeposit,
     totalUpfront,
     hiddenExtras,

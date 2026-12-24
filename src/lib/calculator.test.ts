@@ -17,11 +17,12 @@ describe('calculate', () => {
 
     expect(result.firstCheque).toBe(20000)
     expect(result.securityDeposit).toBe(4000)
-    expect(result.brokerFee).toBe(4000)
+    expect(result.brokerFee).toBe(4200)
     expect(result.dewaDeposit).toBe(2000)
-    expect(result.ejari).toBe(120)
-    expect(result.totalUpfront).toBe(30120)
-    expect(result.hiddenExtras).toBe(10120)
+    expect(result.dewaConnection).toBe(155)
+    expect(result.ejari).toBe(178)
+    expect(result.totalUpfront).toBe(30533)
+    expect(result.hiddenExtras).toBe(10533)
   })
 
   it('doubles the security deposit for a furnished property', () => {
@@ -31,11 +32,19 @@ describe('calculate', () => {
     expect(result.securityDeposit).toBe(8000)
   })
 
-  it('charges the villa DEWA and district cooling deposits', () => {
+  it('charges the villa DEWA and district cooling amounts', () => {
     const result = calculate({ ...base, propertyType: 'villa', hasDistrictCooling: true })
 
     expect(result.dewaDeposit).toBe(4000)
+    expect(result.dewaConnection).toBe(330)
     expect(result.coolingDeposit).toBe(3000)
+  })
+
+  it('adds 5% VAT to the broker commission, not to the rent', () => {
+    const result = calculate({ ...base, annualRent: 100000, brokerPercentage: 2 })
+
+    expect(result.brokerFee).toBe(2100)
+    expect(result.firstCheque).toBe(25000)
   })
 
   it('drops the broker commission when there is no broker', () => {
@@ -55,7 +64,7 @@ describe('calculate', () => {
 
     expect(result.firstCheque).toBe(0)
     expect(result.housingFee).toBe(0)
-    expect(result.totalUpfront).toBe(2120)
+    expect(result.totalUpfront).toBe(2333)
   })
 })
 
